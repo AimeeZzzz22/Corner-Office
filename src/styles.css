@@ -1964,6 +1964,8 @@ html:lang(zh-CN) .bc-title { font-family: 'Caveat', 'Kaiti SC', 'STKaiti', 'KaiT
 .tune-pick label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #8a7f76; min-width: 0; }
 .tune-pick select { width: 100%; min-width: 0; font: inherit; font-size: 13px; color: var(--ink); padding: 4px 6px; border-radius: 8px; border: 1px solid #e3d8cc; background: #fff; text-overflow: ellipsis; }
 /* ---------- your pet: tap target, hearts, and its card (affection + today's care) ---------- */
+.care-hot { position: absolute; background: none; border: 0; border-radius: 30%; cursor: pointer; padding: 0; }
+.care-hot:hover { background: radial-gradient(closest-side, rgba(255, 220, 150, .35), transparent); }
 .pet-hot { position: absolute; transform: translate(-50%, -100%); background: none; border: 0; border-radius: 40%; cursor: pointer; padding: 0; }
 .pet-hot:hover { background: radial-gradient(closest-side, rgba(255, 220, 150, .35), transparent); }
 .pet-bubble { position: absolute; transform: translate(-50%, -100%); width: 6.5%; padding: 0; border: 0; background: none; cursor: pointer; animation: pet-bob 1.6s ease-in-out infinite; z-index: 3; }

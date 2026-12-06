@@ -900,6 +900,11 @@ export default function Office({ onCoworker, frozen, menu, editing, labels, onLa
     }
     if (frozenRef.current || !npcs.current) return;
     const pt = petRef.current; if (pt?.bub && mx >= pt.bub[0] && mx <= pt.bub[2] && my >= pt.bub[1] && my <= pt.bub[3]) { onPetRef.current?.(true); return; }
+    // its bowls, its bed and its litter box / pond at home open its card too
+    const ps = co.petSpots; if (pt && ps && extrasRef.current?.petCorner) {
+      const hit = ([x, y]: [number, number], w: number, h: number) => mx >= x - 2 && mx <= x + w + 2 && my >= y - 2 && my <= y + h + 2;
+      if (hit(ps.bowls, 21, 9) || hit(ps.bed, 16, 13) || (extrasRef.current.petCorner.clean !== 'hay' && hit(ps.clean, 16, 13))) { onPetRef.current?.(); return; }
+    }
     if (pt && Math.abs(mx - pt.x) < 10 && my > pt.y - 14 && my < pt.y + 6) { pt.love = 1.6; if (pt.mode !== 'walk') pt.timer = Math.max(pt.timer, 4); onPetRef.current?.(); return; }
     const p = me.current, list = npcs.current;
     onCoworker(null);
