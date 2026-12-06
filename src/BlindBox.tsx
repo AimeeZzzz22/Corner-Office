@@ -265,6 +265,18 @@ function WardPic({ parts, kind, i }: { parts: Parts; kind: WardKind; i: number }
     const cv = ref.current!, x = cv.getContext('2d')!, img = parts.ward.img[kind];
     const c = document.createElement('canvas'); c.width = 16; c.height = 32; const cx = c.getContext('2d')!;
     cx.drawImage(img, 18 * 16, i * 64, 16, 32, 0, 0, 16, 32);
+    if (kind === 'top') {
+      // on you, the collar hides under your chin and the body is only 4 rows tall. On the rail, fill the collar in
+      // (an outline row and a little V) and stretch the body a little, so it reads as a whole shirt rather than a strip
+      const im = cx.getImageData(0, 0, 16, 32), q = im.data, at = (xx: number, y: number) => (y * 16 + xx) * 4;
+      const cp = (dx: number, dy: number, sx: number, sy: number) => { for (let k = 0; k < 4; k++) q[at(dx, dy) + k] = q[at(sx, sy) + k]; };
+      for (let xx = 3; xx <= 12; xx++) { if (q[at(xx, 25) + 3]) cp(xx, 23, xx, 25); else cp(xx, 23, 1, 24); cp(xx, 22, 1, 24); }
+      cp(2, 22, 1, 24); cp(13, 22, 1, 24); cp(7, 23, 1, 24); cp(8, 23, 1, 24);
+      cx.putImageData(im, 0, 0);
+      const t = document.createElement('canvas'); t.width = 16; t.height = 32; const tx = t.getContext('2d')!;
+      [22, 23, 24, 25, 25, 26, 26, 27].forEach((r, j) => tx.drawImage(c, 0, r, 16, 1, 0, 20 + j, 16, 1));
+      cx.clearRect(0, 0, 16, 32); cx.drawImage(t, 0, 0);
+    }
     const d = cx.getImageData(0, 0, 16, 32).data; let x0 = 16, y0 = 32, x1 = -1, y1 = -1;
     for (let y = 0; y < 32; y++) for (let xx = 0; xx < 16; xx++) if (d[(y * 16 + xx) * 4 + 3]) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     x.clearRect(0, 0, cv.width, cv.height); if (x1 < 0) return;
