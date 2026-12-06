@@ -285,8 +285,8 @@ export function TourCard({ co, stop, go, skip, done, top, ready }: { co: Company
 }
 
 // ---------------- badge photo booth: make your look, then pet & birthday ----------------
-const TABS = ['Skin', 'Eyes', 'Hair', 'Top', 'Bottom', 'Extras', 'Pet & birthday'] as const;
-type Tab = (typeof TABS)[number];
+const ALL_TABS = ['Skin', 'Eyes', 'Hair', 'Top', 'Bottom', 'Extras', 'Pet & birthday'] as const;
+type Tab = (typeof ALL_TABS)[number];
 function Thumb({ parts, look, crop, scale = 3 }: { parts: Parts; look: Look; crop: [number, number]; scale?: number }) {
   const sheet = useMemo(() => compose(parts, look), [parts, look]);
   return <Sprite sheet={sheet} scale={scale} still crop={crop} />;
@@ -310,7 +310,10 @@ export const petName = (k: string) => PET_NAMES[k] ?? k;
 export const petCall = (s: { pet: string; petNick?: string }) => s.petNick?.trim() || petName(s.pet);
 
 // first = picking your first-day look right after the offer letter; otherwise a retake at the badge photo
-export function Booth({ s, parts, up, done, first }: { s: Save; parts: Parts | null; up: (p: Partial<Save>) => void; done: () => void; first: boolean }) {
+/** the look booth: on the first day (guided, tab by tab), from the badge photo, and from the mirror at home (mirror: no pet
+ *  or birthday tab, a Done button on every tab, over the flat instead of the company's room) */
+export function Booth({ s, parts, up, done, first, mirror = false }: { s: Save; parts: Parts | null; up: (p: Partial<Save>) => void; done: () => void; first: boolean; mirror?: boolean }) {
+  const TABS = mirror ? ALL_TABS.slice(0, 6) : ALL_TABS;
   const [tab, setTab] = useState<Tab>(first ? 'Skin' : 'Top'); const [view, setView] = useState<'front' | 'left' | 'back'>('front');
   // guided on the first day: one tab at a time, in order. A tab's Next button appears once you've picked something there;
   // tabs you haven't reached yet are locked, tabs you've been to stay open
@@ -326,14 +329,17 @@ export function Booth({ s, parts, up, done, first }: { s: Save; parts: Parts | n
   const bdayOk = !!s.birthday && s.birthday.d > 0;
   const HINT: Record<Tab, string> = { Skin: t('Pick a skin tone', '选一个肤色'), Eyes: t('Pick your eyes', '选你的眼睛'), Hair: t('Pick a hairstyle', '选一个发型'), Top: t('Pick a top', '选一件上衣'), Bottom: t('Pick a bottom', '选一件下装'), Extras: t('Optional', '可选'), 'Pet & birthday': t('Pick a desk pet and your birthday', '选一只桌宠，再填生日') };
   const petTab = tab === 'Pet & birthday';
-  if (!parts) return <div className="room-bg" style={{ backgroundImage: `url(${A}ob/room_${s.company}.png)` }} />;
+  const bg = mirror ? {} : { backgroundImage: `url(${A}ob/room_${s.company}.png)` };
+  if (!parts) return <div className={mirror ? 'room-bg mirror-bg' : 'room-bg'} style={bg} />;
   const tiles = (n: number, make: (i: number) => Look, on: (i: number) => boolean, crop: [number, number], pick: (i: number) => void, scale = 3) => (
     <div className="tiles">{Array.from({ length: n }, (_, i) => <button key={i} className={on(i) ? 'tile on' : 'tile'} onClick={() => pick(i)}><Thumb parts={parts} look={make(i)} crop={crop} scale={scale} /></button>)}</div>
   );
   return (
-    <div className="room-bg dimmed" style={{ backgroundImage: `url(${A}ob/room_${s.company}.png)` }}>
+    <div className={mirror ? 'room-bg dimmed mirror-bg' : 'room-bg dimmed'} style={bg}>
       <div className="card booth-stage">
-        <div className="card speech">{first
+        <div className="card speech">{mirror
+          ? <><b>{t('In the mirror', '照照镜子')}</b><div>{t('Change your look whenever you like. It saves as you go.', '想换造型随时来换，改了就自动保存。')}</div></>
+          : first
           ? <><b>{petTab ? t('Almost ready', '快准备好了') : t('Getting ready for orientation', '为入职培训做准备')}</b><div>{petTab ? t('Bring a desk pet along, and tell us your birthday.', '带一只桌宠一起去，再告诉我们你的生日。') : ZH ? `今天去${COMPANIES[s.company].name}参加入职培训！穿什么好呢？` : `Orientation at ${COMPANIES[s.company].name} today! What will you wear?`}</div></>
           : <Host co={s.company} line={petTab ? BDAY_LINE[s.company] : BOOTH_LINE[s.company]} size={0} />}</div>
         <div className="viewfinder"><i /><i /><i /><i />
@@ -345,7 +351,7 @@ export function Booth({ s, parts, up, done, first }: { s: Save; parts: Parts | n
         </div>
       </div>
       <div className="card booth-panel">
-        <div className="between"><div className="pix h1">{petTab ? t('Almost done', '快完成了') : first ? t('Your first-day look', '你的第一天造型') : t('Make your look', '打造你的造型')}</div><span className="sub">{ZH ? `第 ${idx + 1} / ${TABS.length} 步` : `Step ${idx + 1} of ${TABS.length}`}</span></div>
+        <div className="between"><div className="pix h1">{mirror ? t('Change your look', '换个造型') : petTab ? t('Almost done', '快完成了') : first ? t('Your first-day look', '你的第一天造型') : t('Make your look', '打造你的造型')}</div>{!mirror && <span className="sub">{ZH ? `第 ${idx + 1} / ${TABS.length} 步` : `Step ${idx + 1} of ${TABS.length}`}</span>}</div>
         <div className="row tabs">{TABS.map((t, i) => <button key={t} disabled={i > reached} className={t === tab ? 'chip on' : chosen.has(t) ? 'chip done' : 'chip'} onClick={() => { tap(); setTab(t); }}>{chosen.has(t) && t !== tab ? '✓ ' : ''}{TAB_LABEL[t]}</button>)}</div>
         <div className="tab-body">
           {tab === 'Skin' && <><div className="label">{t('Skin tone', '肤色')}</div><div className="swatches">{parts.skin.map((c, i) => <button key={i} className={i === s.look.body ? 'sw on' : 'sw'} style={{ background: c }} onClick={() => set({ body: i })} aria-label={`${t('Skin', '肤色')} ${i + 1}`} />)}</div>
@@ -374,7 +380,8 @@ export function Booth({ s, parts, up, done, first }: { s: Save; parts: Parts | n
         </div>
         <div className="between foot">
           <button className="btn ghost" onClick={() => { tap(); setTab(TABS[Math.max(0, idx - 1)]); }} disabled={tab === 'Skin'}>{t('← Previous', '← 上一步')}</button>
-          {petTab ? <button className={bdayOk ? 'btn primary pulse' : 'btn primary'} disabled={!bdayOk || (first && !chosen.has('Pet & birthday'))} onClick={() => { play('order_start', 0.5); done(); }}>{first ? t("I'm ready for orientation", '准备好去入职培训啦') : t('Take my badge photo', '去拍工牌照')}</button>
+          {mirror ? <button className="btn primary" onClick={() => { play('ui_tap', 0.5); done(); }}>{t('Done', '好了')}</button>
+            : petTab ? <button className={bdayOk ? 'btn primary pulse' : 'btn primary'} disabled={!bdayOk || (first && !chosen.has('Pet & birthday'))} onClick={() => { play('order_start', 0.5); done(); }}>{first ? t("I'm ready for orientation", '准备好去入职培训啦') : t('Take my badge photo', '去拍工牌照')}</button>
             : chosen.has(tab) || tab === 'Extras' ? <button className="btn primary pulse" onClick={goNext}>{t('Next: ', '下一步：')}{TAB_LABEL[nextTab]} →</button>
             : <span className="sub hint">{ZH ? `${HINT[tab]}，再继续` : `${HINT[tab]} to continue`}</span>}
         </div>

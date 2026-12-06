@@ -188,6 +188,8 @@ button, input { font: inherit; color: inherit; }
 .dots i.on, .steps i.on { background: var(--primary); border-color: var(--primary-d); }
 
 .room-bg { position: absolute; inset: 0; background-size: cover; }
+.mirror-layer { position: absolute; inset: 0; z-index: 60; }
+.room-bg.mirror-bg { background: none; }
 .room-bg.dimmed::before { content: ''; position: absolute; inset: 0; background: rgba(40,32,30,.45); }
 .co-moonpuff .room-bg.dimmed::before { background: rgba(20,32,52,.45); }
 .booth-stage { position: absolute; left: 20px; top: 40px; width: 420px; height: 640px; padding: 12px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }

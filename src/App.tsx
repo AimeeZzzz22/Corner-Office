@@ -142,7 +142,7 @@ export default function App() {
   // ---- real time: the office is open 8:00 to 17:00. Outside those hours you're at home (the flat), and at 17:00 you go home
   const [evening, setEvening] = useState(false);
   const [actOpen, setActOpen] = useState<HomeAct | null>(null);
-  const [calOpen, setCalOpen] = useState(false);
+  const [calOpen, setCalOpen] = useState(false); const [mirrorOpen, setMirrorOpen] = useState(false);   // the mirror at home: the look booth
   const [gameRules, setGameRules] = useState(false);   // the mini-game opened from its first invite: straight to the rules
   const [seated, setSeated] = useState(false);   // sitting at the home desk (its close-up)
   const [homePc, setHomePc] = useState(false);   // the laptop on it
@@ -190,6 +190,7 @@ export default function App() {
       case 'toilet': return [{ id: 'toilet', label: t('Use the toilet', '上个厕所') }];
       case 'mat': return [{ id: 'workout', label: ACTS.workout.title }];
       case 'calendar': return [{ id: 'cal', label: t('Look at the calendar', '看看日历') }];
+      case 'mirror': return [{ id: 'mirror', label: t('Change your look', '换个造型') }];
       case 'kitchen': return [{ id: 'cook', label: ACTS.cook.title }];
       case 'fridge': return [{ id: 'open', label: t('Open the fridge', '打开冰箱') }];
       case 'chairL': case 'chairR': {
@@ -217,6 +218,7 @@ export default function App() {
     if (isAct(a)) { setActOpen(a); return; }
     if (a === 'open') { setFridgeOpen(true); return; }
     if (a === 'cal') { setCalOpen(true); return; }
+    if (a === 'mirror') { setMirrorOpen(true); return; }
     if (a === 'sit') { setSeated(true); return; }
     if (a === 'pc') { setShop(piggyToday(s.blind).ready > 0 ? 'blind' : 'shop'); return; }
     if (a === 'meal' && s.meal) { setEating({ food: '🍲', until: Date.now() + 15000 }); up({ meal: null }); return; }
@@ -392,6 +394,7 @@ export default function App() {
       {s.phase === 'house' && s.sleep && <SleepCard s={s} wake={wake} />}
       {s.phase === 'house' && actOpen && isAct(actOpen) && <div className="home-shade" onClick={() => setActOpen(null)}><ActSheet k={actOpen} s={s} close={() => setActOpen(null)} start={(task) => { play('order_start', 0.5); setActOpen(null); up({ homeTask: task }); }} /></div>}
       {s.phase === 'house' && calOpen && <CalendarCard s={s} close={() => setCalOpen(false)} />}
+      {s.phase === 'house' && mirrorOpen && <div className="mirror-layer"><Booth s={s} parts={parts} up={up} first={false} mirror done={() => setMirrorOpen(false)} /></div>}
       {s.phase === 'house' && s.homeTask && <HomeTimer key={s.homeTask.startedAt} s={s} finish={finishHome} />}
       {s.phase === 'house' && homeToast && <div className="clock-toast">{homeToast}</div>}
       {(s.phase === 'work' || s.phase === 'timesup' || s.phase === 'result') && <WorkScene sheet={sheet} pet={petSprite(s.pet, s.petWear)} place={s.place} care={cornerOf(s.pet, s.petCare)} />}
