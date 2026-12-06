@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMPANIES, COWORKERS, CompanyId, CoworkerId } from './data';
-import { DIR_COL, Look, Parts, compose, randomLook } from './look';
+import { DIR_COL, Look, Parts, compose, randomLook, WARD, Slot } from './look';
+import { WardKind, owns, putOn, wardName, wearing, SLOT_LABEL } from './ward';
 import { BDAY_LINE, BOOTH_LINE, Focus, KIND_NOTE, LETTER, MONTHS, QUIZ, Reminders, SoundMode, TOUR, VIBES } from './obdata';
 import { Save } from './state';
 import Sprite from './Sprite';
@@ -329,6 +330,34 @@ export function Booth({ s, parts, up, done, first, mirror = false }: { s: Save; 
   const bdayOk = !!s.birthday && s.birthday.d > 0;
   const HINT: Record<Tab, string> = { Skin: t('Pick a skin tone', '选一个肤色'), Eyes: t('Pick your eyes', '选你的眼睛'), Hair: t('Pick a hairstyle', '选一个发型'), Top: t('Pick a top', '选一件上衣'), Bottom: t('Pick a bottom', '选一件下装'), Extras: t('Optional', '可选'), 'Pet & birthday': t('Pick a desk pet and your birthday', '选一只桌宠，再填生日') };
   const petTab = tab === 'Pet & birthday';
+  // the mirror shows your wardrobe: what you own, and the pieces still to get (greyed, with where they come from)
+  const [hint, setHint] = useState('');
+  const how = (kind: WardKind, i: number) => { const it = parts!.ward.meta[kind][i]; return it.how === 'shop' ? (ZH ? `网店 ${it.price} 金币` : `Shop · ${it.price} coins`) : it.note ? tr(it.note.en, it.note.zh) : ''; };
+  const tag = (kind: WardKind, i: number) => { const it = parts!.ward.meta[kind][i]; return it.how === 'shop' ? `${it.price}` : it.how === 'promo' ? tr('Promotion', '升职') : tr('Dec', '12 月'); };
+  const wardTiles = (kind: 'top' | 'bottom', crop: [number, number]) => {
+    const o = s.owned, mine = o ? o[kind] : [];
+    const old = mine.filter((n) => n < WARD), got = mine.filter((n) => n >= WARD).map((n) => n - WARD);
+    const locked = parts!.ward.meta[kind].map((_, i) => i).filter((i) => !owns(o, kind, i));
+    return <div className="tiles">
+      {[...old.map((n) => ({ n, ward: -1 })), ...got.map((i) => ({ n: WARD + i, ward: i }))].map(({ n, ward }) =>
+        <button key={n} className={s.look[kind] === n ? 'tile on' : 'tile'} title={ward >= 0 ? wardName(parts!.ward.meta[kind][ward]) : undefined} onClick={() => set({ [kind]: n } as Partial<Look>)}><Thumb parts={parts!} look={{ ...s.look, [kind]: n }} crop={crop} /></button>)}
+      {locked.map((i) => <button key={`l${i}`} className="tile locked" onClick={() => { tap(); setHint(`${wardName(parts!.ward.meta[kind][i])} · ${how(kind, i)}`); }}>
+        <Thumb parts={parts!} look={{ ...s.look, [kind]: WARD + i }} crop={crop} /><span className="lock-tag">🔒 {tag(kind, i)}</span></button>)}
+    </div>;
+  };
+  const accTiles = () => {
+    const o = s.owned, meta = parts!.ward.meta.acc, oldAcc = o ? o.acc : [];
+    return <>
+      {oldAcc.length > 0 && <><div className="label">{tr('Your extras', '原来的配饰')}</div>
+        {tiles(oldAcc.length, (k) => ({ ...s.look, acc: oldAcc[k] }), (k) => s.look.acc === oldAcc[k], [4, 27], (k) => set({ acc: s.look.acc === oldAcc[k] ? null : oldAcc[k] }))}</>}
+      {(['head', 'face', 'ears', 'neck', 'hands'] as Slot[]).map((slot) => { const list = meta.map((it, i) => ({ it, i })).filter(({ it }) => it.slot === slot); if (!list.length) return null; return <div key={slot}>
+        <div className="label slot-label">{tr(...SLOT_LABEL[slot])}</div>
+        <div className="tiles">{list.map(({ it, i }) => owns(o, 'acc', i)
+          ? <button key={i} className={wearing(s.look, 'acc', i) ? 'tile on' : 'tile'} title={wardName(it)} onClick={() => { tap(); up({ look: putOn(parts!, s.look, 'acc', i) }); }}><Thumb parts={parts!} look={putOn(parts!, { ...s.look, wear: { ...s.look.wear, [slot]: undefined } }, 'acc', i)} crop={[4, 27]} /></button>
+          : <button key={i} className="tile locked" onClick={() => { tap(); setHint(`${wardName(it)} · ${how('acc', i)}`); }}><Thumb parts={parts!} look={putOn(parts!, { ...s.look, wear: { ...s.look.wear, [slot]: undefined } }, 'acc', i)} crop={[4, 27]} /><span className="lock-tag">🔒 {tag('acc', i)}</span></button>)}</div>
+      </div>; })}
+    </>;
+  };
   const bg = mirror ? {} : { backgroundImage: `url(${A}ob/room_${s.company}.png)` };
   if (!parts) return <div className={mirror ? 'room-bg mirror-bg' : 'room-bg'} style={bg} />;
   const tiles = (n: number, make: (i: number) => Look, on: (i: number) => boolean, crop: [number, number], pick: (i: number) => void, scale = 3) => (
@@ -347,12 +376,12 @@ export function Booth({ s, parts, up, done, first, mirror = false }: { s: Save; 
         </div>
         <div className="between stage-foot">
           <div className="row">{(['front', 'left', 'back'] as const).map((v) => <button key={v} className={v === view ? 'chip on' : 'chip'} onClick={() => setView(v)}>{v === 'left' ? t('Side', '侧面') : v === 'front' ? t('Front', '正面') : t('Back', '背面')}</button>)}</div>
-          <button className="btn ghost" onClick={() => { set(randomLook(parts)); setChosen((c) => { const n = new Set(c); TABS.slice(0, 6).forEach((t) => n.add(t)); return n; }); setReached((r) => Math.max(r, 5)); }}>🎲 {t('Surprise me', '随机来一套')}</button>
+          {!mirror && <button className="btn ghost" onClick={() => { set(randomLook(parts)); setChosen((c) => { const n = new Set(c); TABS.slice(0, 6).forEach((t) => n.add(t)); return n; }); setReached((r) => Math.max(r, 5)); }}>🎲 {t('Surprise me', '随机来一套')}</button>}
         </div>
       </div>
       <div className="card booth-panel">
         <div className="between"><div className="pix h1">{mirror ? t('Change your look', '换个造型') : petTab ? t('Almost done', '快完成了') : first ? t('Your first-day look', '你的第一天造型') : t('Make your look', '打造你的造型')}</div>{!mirror && <span className="sub">{ZH ? `第 ${idx + 1} / ${TABS.length} 步` : `Step ${idx + 1} of ${TABS.length}`}</span>}</div>
-        <div className="row tabs">{TABS.map((t, i) => <button key={t} disabled={i > reached} className={t === tab ? 'chip on' : chosen.has(t) ? 'chip done' : 'chip'} onClick={() => { tap(); setTab(t); }}>{chosen.has(t) && t !== tab ? '✓ ' : ''}{TAB_LABEL[t]}</button>)}</div>
+        <div className="row tabs">{TABS.map((t, i) => <button key={t} disabled={i > reached} className={t === tab ? 'chip on' : chosen.has(t) ? 'chip done' : 'chip'} onClick={() => { tap(); setTab(t); setHint(''); }}>{chosen.has(t) && t !== tab ? '✓ ' : ''}{TAB_LABEL[t]}</button>)}</div>
         <div className="tab-body">
           {tab === 'Skin' && <><div className="label">{t('Skin tone', '肤色')}</div><div className="swatches">{parts.skin.map((c, i) => <button key={i} className={i === s.look.body ? 'sw on' : 'sw'} style={{ background: c }} onClick={() => set({ body: i })} aria-label={`${t('Skin', '肤色')} ${i + 1}`} />)}</div>
             {tiles(parts.count.body, (i) => ({ ...s.look, body: i }), (i) => i === s.look.body, [4, 26], (i) => set({ body: i }))}</>}
@@ -360,9 +389,11 @@ export function Booth({ s, parts, up, done, first, mirror = false }: { s: Save; 
           {tab === 'Hair' && <>{tiles(parts.count.hair, (i) => ({ ...s.look, hair: i }), (i) => i === s.look.hair, [4, 18], (i) => set({ hair: i }))}
             <div className="label">{t('Hair colour', '发色')}</div>
             <div className="swatches">{Object.entries(parts.hairColours).map(([k, v]) => <button key={k} title={HAIR_LABEL[k] ?? k} className={k === s.look.hairColour ? 'sw on' : 'sw'} style={{ background: v.swatch }} onClick={() => set({ hairColour: k })} />)}<span className="sub">{HAIR_LABEL[s.look.hairColour] ?? s.look.hairColour}</span></div></>}
-          {tab === 'Top' && tiles(parts.count.top, (i) => ({ ...s.look, top: i }), (i) => i === s.look.top, [12, 17], (i) => set({ top: i }))}
-          {tab === 'Bottom' && tiles(parts.count.bottom, (i) => ({ ...s.look, bottom: i }), (i) => i === s.look.bottom, [20, 12], (i) => set({ bottom: i }))}
-          {tab === 'Extras' && <><div className="sub">{t('Glasses, hats and more · tap again to take off · optional, you can go on without one', '眼镜、帽子等等 · 再点一次可以摘掉 · 可选，不选也能继续')}</div>
+          {tab === 'Top' && (mirror ? wardTiles('top', [12, 17]) : tiles(parts.count.top, (i) => ({ ...s.look, top: i }), (i) => i === s.look.top, [12, 17], (i) => set({ top: i })))}
+          {tab === 'Bottom' && (mirror ? wardTiles('bottom', [20, 12]) : tiles(parts.count.bottom, (i) => ({ ...s.look, bottom: i }), (i) => i === s.look.bottom, [20, 12], (i) => set({ bottom: i })))}
+          {mirror && (tab === 'Top' || tab === 'Bottom' || tab === 'Extras') && <div className="ward-hint" aria-live="polite">{hint || tr('Greyed pieces are still to get: tap one to see where it comes from.', '灰色的还没拥有，点一下看看怎么获得。')}</div>}
+          {tab === 'Extras' && mirror && accTiles()}
+          {tab === 'Extras' && !mirror && <><div className="sub">{t('Glasses, hats and more · tap again to take off · optional, you can go on without one', '眼镜、帽子等等 · 再点一次可以摘掉 · 可选，不选也能继续')}</div>
             {tiles(parts.count.acc, (i) => ({ ...s.look, acc: i }), (i) => i === s.look.acc, [4, 27], (i) => set({ acc: s.look.acc === i ? null : i }))}</>}
           {petTab && <>
             <div className="label">{t('Pick a desk pet', '选一只桌宠')}</div>

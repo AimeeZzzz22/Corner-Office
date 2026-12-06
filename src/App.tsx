@@ -32,6 +32,8 @@ import { privateWords, startAnalytics, track } from './analytics';
 import { askNotify, canNotify, notifyBlocked, setNotifyOn, timesUp } from './notify';
 import PetCard from './PetCard';
 import { tierOf, wanted, Need } from './pet';
+import { ownedFrom, gifts } from './ward';
+import WardGift from './WardGift';
 import { ACTS, ActSheet, CalendarCard, FridgeCard, HomeTimer, workoutDaysIn, SleepCard, actButton, fmtHM, homeStatus, homeXp, isAct, nightNow, RESTED_H } from './Home';
 
 const A = `${import.meta.env.BASE_URL}assets/`;
@@ -277,6 +279,14 @@ export default function App() {
   useEffect(() => { fetch(`${A}ob/zones.json`).then((r) => r.json()).then(setZones).catch(() => {}); }, []);
   const stopZone = s.phase === 'tour' && zones ? zones[s.company][TOUR[s.company][s.tourStop][0]] : null;
   const onboarding = s.phase === 'offer' || s.phase === 'tour' || s.phase === 'booth' || s.phase === 'badge' || s.phase === 'vibe' || s.phase === 'quiz' || s.phase === 'gifts';
+  // the wardrobe: once orientation is over you own what you were wearing; a promotion and December bring gifts
+  useEffect(() => {
+    if (!parts || onboarding || !s.lookDone) return;
+    const base: Partial<Save> = s.owned ? {} : { owned: ownedFrom(s.look) };
+    const g = gifts(parts, { ...s, ...base } as Save);
+    if (g) up({ ...base, owned: g.owned, wardGifts: [...s.wardGifts, ...g.gifts], ...(g.wardSeason ? { wardSeason: g.wardSeason } : {}) });
+    else if (base.owned) up(base);
+  }, [parts, onboarding, s.lookDone, s.xp, !!s.owned]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // fit the 1280x720 stage to the window
   const stage = useRef<HTMLDivElement>(null);
@@ -394,6 +404,7 @@ export default function App() {
       {s.phase === 'house' && s.sleep && <SleepCard s={s} wake={wake} />}
       {s.phase === 'house' && actOpen && isAct(actOpen) && <div className="home-shade" onClick={() => setActOpen(null)}><ActSheet k={actOpen} s={s} close={() => setActOpen(null)} start={(task) => { play('order_start', 0.5); setActOpen(null); up({ homeTask: task }); }} /></div>}
       {s.phase === 'house' && calOpen && <CalendarCard s={s} close={() => setCalOpen(false)} />}
+      {parts && s.wardGifts.length > 0 && !onboarding && !mirrorOpen && (s.phase === 'free' || s.phase === 'desk' || s.phase === 'house') && <WardGift s={s} parts={parts} up={up} />}
       {s.phase === 'house' && mirrorOpen && <div className="mirror-layer"><Booth s={s} parts={parts} up={up} first={false} mirror done={() => setMirrorOpen(false)} /></div>}
       {s.phase === 'house' && s.homeTask && <HomeTimer key={s.homeTask.startedAt} s={s} finish={finishHome} />}
       {s.phase === 'house' && homeToast && <div className="clock-toast">{homeToast}</div>}

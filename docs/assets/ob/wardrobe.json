@@ -1,0 +1,176 @@
+{
+ "top": [
+  {
+   "zh": "奶油开衫",
+   "en": "Cream cardigan",
+   "price": 240,
+   "how": "shop"
+  },
+  {
+   "zh": "草绿开衫",
+   "en": "Grass green cardigan",
+   "price": 240,
+   "how": "shop"
+  },
+  {
+   "zh": "波点开衫",
+   "en": "Teal polka-dot cardigan",
+   "price": 260,
+   "how": "shop"
+  },
+  {
+   "zh": "菱格毛衣",
+   "en": "Argyle sweater",
+   "price": 260,
+   "how": "shop"
+  },
+  {
+   "zh": "樱花粉卫衣",
+   "en": "Cherry blossom hoodie",
+   "price": 220,
+   "how": "shop"
+  },
+  {
+   "zh": "牛仔外套",
+   "en": "Denim jacket",
+   "price": 280,
+   "how": "shop"
+  },
+  {
+   "zh": "天蓝羽绒服",
+   "en": "Sky blue puffer",
+   "price": 320,
+   "how": "shop"
+  },
+  {
+   "zh": "驼色小西装",
+   "en": "Camel blazer",
+   "price": 0,
+   "how": "promo",
+   "note": {
+    "en": "Reach Intern II",
+    "zh": "升到实习生二级"
+   }
+  },
+  {
+   "zh": "红围巾毛衣",
+   "en": "Sweater with a red scarf",
+   "price": 0,
+   "how": "season",
+   "note": {
+    "en": "A December gift",
+    "zh": "12 月的冬日礼物"
+   }
+  }
+ ],
+ "bottom": [
+  {
+   "zh": "牛仔裤",
+   "en": "Jeans",
+   "price": 200,
+   "how": "shop"
+  },
+  {
+   "zh": "燕麦针织裙",
+   "en": "Oatmeal knit skirt",
+   "price": 200,
+   "how": "shop"
+  },
+  {
+   "zh": "格纹半身裙",
+   "en": "Red plaid skirt",
+   "price": 200,
+   "how": "shop"
+  },
+  {
+   "zh": "粉色百褶裙",
+   "en": "Pink pleated skirt",
+   "price": 200,
+   "how": "shop"
+  },
+  {
+   "zh": "鼠尾草绿阔腿裤",
+   "en": "Sage wide-leg trousers",
+   "price": 220,
+   "how": "shop"
+  }
+ ],
+ "acc": [
+  {
+   "zh": "红色贝雷帽",
+   "en": "Red beret",
+   "price": 150,
+   "how": "shop",
+   "slot": "head",
+   "hat": true
+  },
+  {
+   "zh": "粉色毛线帽",
+   "en": "Pink bobble hat",
+   "price": 140,
+   "how": "shop",
+   "slot": "head",
+   "hat": true
+  },
+  {
+   "zh": "珍珠发箍",
+   "en": "Pearl headband",
+   "price": 120,
+   "how": "shop",
+   "slot": "head",
+   "hat": false
+  },
+  {
+   "zh": "金色圆框眼镜",
+   "en": "Round gold glasses",
+   "price": 160,
+   "how": "shop",
+   "slot": "face",
+   "hat": false
+  },
+  {
+   "zh": "墨镜",
+   "en": "Sunglasses",
+   "price": 160,
+   "how": "shop",
+   "slot": "face",
+   "hat": false
+  },
+  {
+   "zh": "珍珠耳环",
+   "en": "Pearl earrings",
+   "price": 130,
+   "how": "shop",
+   "slot": "ears",
+   "hat": false
+  },
+  {
+   "zh": "珍珠项链",
+   "en": "Pearl necklace",
+   "price": 150,
+   "how": "shop",
+   "slot": "neck",
+   "hat": false
+  },
+  {
+   "zh": "白手套",
+   "en": "White gloves",
+   "price": 110,
+   "how": "shop",
+   "slot": "hands",
+   "hat": false
+  },
+  {
+   "zh": "圣诞帽",
+   "en": "Santa hat",
+   "price": 0,
+   "how": "season",
+   "note": {
+    "en": "A December gift",
+    "zh": "12 月的冬日礼物"
+   },
+   "slot": "head",
+   "hat": true
+  }
+ ]
+}

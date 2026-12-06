@@ -1,6 +1,12 @@
 // The player's look, built from the character generator parts in the browser.
 const A = `${import.meta.env.BASE_URL}assets/ob/`;
-export interface Look { body: number; eyes: number; top: number; bottom: number; hair: number; hairColour: string; acc: number | null }
+/** top and bottom: an original piece (0-32) or a wardrobe piece (WARD + its index); wear: wardrobe accessories, one per slot */
+export interface Look { body: number; eyes: number; top: number; bottom: number; hair: number; hairColour: string; acc: number | null; wear?: Partial<Record<Slot, number>> }
+export type Slot = 'head' | 'face' | 'ears' | 'neck' | 'hands';
+export const SLOTS: Slot[] = ['head', 'face', 'ears', 'neck', 'hands'];
+export const WARD = 1000;   // wardrobe pieces are numbered from here, so a look can mix them with the original ones
+export interface WardItem { zh: string; en: string; price: number; how: 'shop' | 'promo' | 'season'; note?: { en: string; zh: string }; slot?: Slot; hat?: boolean }
+export interface Wardrobe { top: WardItem[]; bottom: WardItem[]; acc: WardItem[] }
 // older saves had one outfit for both halves
 export const fixLook = (l: Look & { outfit?: number }): Look => ({ ...DEFAULT_LOOK, ...l, top: l.top ?? l.outfit ?? 14, bottom: l.bottom ?? l.outfit ?? 14 });
 export const DEFAULT_LOOK: Look = { body: 1, eyes: 2, top: -1, bottom: -1, hair: -1, hairColour: 'Brown', acc: null };   // a bare start: you pick everything
@@ -11,6 +17,7 @@ export interface Parts {
   hairMaps: Record<string, Record<string, [number, number, number]>>[];   // per hairstyle, per colour: shade -> new shade
   skin: string[];
   hats: number[];     // the extras that are hats: hair never pokes out above them
+  ward: { img: Record<'top' | 'bottom' | 'acc', HTMLImageElement>; meta: Wardrobe };   // the wardrobe: pieces bought or earned
 }
 const loadImg = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = A + src; });
 let partsP: Promise<Parts> | null = null;
@@ -22,7 +29,9 @@ export function loadParts(): Promise<Parts> {
     const img = Object.fromEntries(kinds.map((k, i) => [k, imgs[i]])) as Parts['img'];
     const count = Object.fromEntries(kinds.map((k) => [k, meta[k].length])) as Parts['count'];
     const hats = (meta.acc as string[]).map((n, i) => (/snapback|beanie|hat|cap/i.test(n) ? i : -1)).filter((i) => i >= 0);
-    return { img, count, hairColours: meta.hairColours, hairMaps: meta.hairMaps, skin: meta.skin, hats };
+    const wmeta: Wardrobe = await (await fetch(A + 'wardrobe.json')).json();
+    const wimgs = await Promise.all((['top', 'bottom', 'acc'] as const).map((k) => loadImg(`wardrobe_${k}.png`)));
+    return { img, count, hairColours: meta.hairColours, hairMaps: meta.hairMaps, skin: meta.skin, hats, ward: { img: { top: wimgs[0], bottom: wimgs[1], acc: wimgs[2] }, meta: wmeta } };
   })());
 }
 // each hairstyle comes in one colour; any colour is a palette swap of it
@@ -42,20 +51,31 @@ function hairBlock(p: Parts, hair: number, colour: string) {
 // a full sheet: 2 rows (idle, walk) x 24 columns (right 0-5, back 6-11, left 12-17, front 18-23), 16x32 each
 export function compose(p: Parts, l: Look): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = 384; c.height = 64; const x = c.getContext('2d')!;
-  const put = (k: 'body' | 'eyes' | 'top' | 'bottom' | 'acc', i: number) => x.drawImage(p.img[k], 0, i * 64, 384, 64, 0, 0, 384, 64);
+  const put = (k: 'body' | 'eyes' | 'top' | 'bottom' | 'acc', i: number) => {
+    if ((k === 'top' || k === 'bottom') && i >= WARD) x.drawImage(p.ward.img[k], 0, (i - WARD) * 64, 384, 64, 0, 0, 384, 64);
+    else x.drawImage(p.img[k], 0, i * 64, 384, 64, 0, 0, 384, 64);
+  };
+  const ward = (i: number) => x.drawImage(p.ward.img.acc, 0, i * 64, 384, 64, 0, 0, 384, 64);
+  const w = l.wear ?? {}, head = w.head;
   put('body', l.body); put('eyes', l.eyes); if (l.bottom >= 0) put('bottom', l.bottom); if (l.top >= 0) put('top', l.top);
-  if (l.hair >= 0) x.drawImage(l.acc !== null && p.hats.includes(l.acc) ? underHat(p, hairBlock(p, l.hair, l.hairColour), l.acc) : hairBlock(p, l.hair, l.hairColour), 0, 0);
+  if (l.hair >= 0) {
+    let hair = hairBlock(p, l.hair, l.hairColour);
+    if (l.acc !== null && p.hats.includes(l.acc)) hair = underHat(hair, hatEdges(p.img.acc, l.acc, `a${l.acc}`));
+    if (head !== undefined && p.ward.meta.acc[head]?.hat) hair = underHat(hair, hatEdges(p.ward.img.acc, head, `w${head}`));   // hair tucked under a hat
+    x.drawImage(hair, 0, 0);
+  }
   if (l.acc !== null) put('acc', l.acc);
+  for (const s of ['neck', 'ears', 'face', 'head', 'hands'] as Slot[]) if (w[s] !== undefined) ward(w[s]!);
   return c;
 }
 // Hair under a hat: in every frame, hair at or above the hat's lower edge is taken away, so nothing sticks out above or
 // beside the hat. Hair below that edge stays, so long hair still shows from under it. In columns the hat doesn't
 // reach, the nearest hat column's edge is used.
-const hatCache = new Map<number, Uint8Array>();
-function hatEdges(p: Parts, acc: number) {
-  const hit = hatCache.get(acc); if (hit) return hit;
+const hatCache = new Map<string, Uint8Array>();
+function hatEdges(img: HTMLImageElement, acc: number, key: string) {
+  const hit = hatCache.get(key); if (hit) return hit;
   const c = document.createElement('canvas'); c.width = 384; c.height = 64; const x = c.getContext('2d')!;
-  x.drawImage(p.img.acc, 0, acc * 64, 384, 64, 0, 0, 384, 64);
+  x.drawImage(img, 0, acc * 64, 384, 64, 0, 0, 384, 64);
   const a = x.getImageData(0, 0, 384, 64).data, edge = new Uint8Array(48 * 16);   // per frame (2 rows x 24), per column: last row to clear + 1
   for (let f = 0; f < 48; f++) {
     const fx = (f % 24) * 16, fy = Math.floor(f / 24) * 32, col: number[] = [];
@@ -66,10 +86,10 @@ function hatEdges(p: Parts, acc: number) {
       edge[f * 16 + cx] = v + 1;
     }
   }
-  hatCache.set(acc, edge); return edge;
+  hatCache.set(key, edge); return edge;
 }
-function underHat(p: Parts, hair: HTMLCanvasElement, acc: number) {
-  const edge = hatEdges(p, acc), c = document.createElement('canvas'); c.width = 384; c.height = 64; const x = c.getContext('2d')!;
+function underHat(hair: HTMLCanvasElement, edge: Uint8Array) {
+  const c = document.createElement('canvas'); c.width = 384; c.height = 64; const x = c.getContext('2d')!;
   x.drawImage(hair, 0, 0); const d = x.getImageData(0, 0, 384, 64), a = d.data;
   for (let f = 0; f < 48; f++) {
     const fx = (f % 24) * 16, fy = Math.floor(f / 24) * 32;
@@ -88,7 +108,7 @@ export function randomLook(p: Parts): Look {
 // every frame of the sheet so it walks, turns and sits like clothes do.
 const TW = [247, 241, 234], TS = [226, 214, 204], TP = [233, 184, 196], TO = [74, 60, 64];
 export function bathSheet(p: Parts, l: Look, kind: 'shower' | 'towel'): HTMLCanvasElement {
-  const bare = { ...l, top: -1, bottom: -1, acc: null, hair: kind === 'towel' ? -1 : l.hair };
+  const bare = { ...l, top: -1, bottom: -1, acc: null, wear: {}, hair: kind === 'towel' ? -1 : l.hair };
   const c = compose(p, bare); if (kind === 'shower') return c;
   const x = c.getContext('2d')!, d = x.getImageData(0, 0, 384, 64), a = d.data;
   const at = (px: number, py: number) => (py * 384 + px) * 4;

@@ -1,10 +1,13 @@
 import { DEV } from './data';
 import { gEmit } from './Guide';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Look as CharLook, Parts, compose, loadParts } from './look';
+import Sprite from './Sprite';
+import { WardKind, give, owns, putOn, wardName, wearing, SLOT_LABEL } from './ward';
 import { Save } from './state';
 import { play } from './sfx';
 import { LiquidTabs, WinDots, stageK, useTear } from './ui';
-import { ZH, t } from './lang';
+import { ZH, t, t as tr } from './lang';
 import { bbId, deskable, registerBlind, WEARABLE } from './deskSlots';
 
 // ---------------- blind boxes, from the glass piggy bank ----------------
@@ -196,7 +199,7 @@ export function BlindBoxTab({ s, up, close }: { s: Save; up: (p: Partial<Save>) 
 
 // ---------------- the shop: the catalogue (bought with coins) and the blind boxes, opened from the Shop button ----------------
 export default function Shop({ s, up, close, tab: tab0 = 'shop' }: { s: Save; up: (p: Partial<Save>) => void; close: () => void; tab?: 'shop' | 'blind' }) {
-  const [tab, setTab] = useState(tab0);
+  const [tab, setTab] = useState<'shop' | 'blind' | 'clothes'>(tab0);
   const ready = piggyToday(s.blind).ready;
   // the browser window's controls: red closes, yellow tucks it back into its dock icon, green fills the screen
   const [zoomed, setZoomed] = useState(false), [tuck, setTuck] = useState<{ x: number; y: number } | null>(null);
@@ -215,13 +218,50 @@ export default function Shop({ s, up, close, tab: tab0 = 'shop' }: { s: Save; up
         <div className="bb-browser" onDoubleClick={() => setZoomed((z) => !z)}><WinDots close={close} min={minimise} zoom={() => setZoomed((z) => !z)} zoomed={zoomed} /><span>🔒 {t('Little Things · online shop', '小物杂货铺 · 网店')}</span></div>
         <div className="bb-head">
           <div className="pix bb-title">{t('Little Things Shop', '小物杂货铺')}</div>
-          <LiquidTabs className="bb-maintabs" value={tab} onChange={setTab} tabs={[{ key: 'shop', label: t('Shop', '商店') }, { key: 'blind', label: <>{t('Blind packs', '盲包')}{ready > 0 && <em>{ready}</em>}</> }]} />
+          <LiquidTabs className="bb-maintabs" value={tab} onChange={setTab} tabs={[{ key: 'shop', label: t('Shop', '商店') }, { key: 'clothes', label: t('Clothes', '服装') }, { key: 'blind', label: <>{t('Blind packs', '盲包')}{ready > 0 && <em>{ready}</em>}</> }]} />
           <div className="bb-coins"><img src={`${import.meta.env.BASE_URL}assets/coin.png`} alt="" /> <b>{s.coins.toLocaleString()}</b></div>
         </div>
-        {tab === 'blind' ? <BlindBoxTab s={s} up={up} close={close} /> : <Catalogue s={s} up={up} />}
+        {tab === 'blind' ? <BlindBoxTab s={s} up={up} close={close} /> : tab === 'clothes' ? <Clothes s={s} up={up} /> : <Catalogue s={s} up={up} />}
       </div>
     </div>
   );
+}
+// ---------------- the clothes shop: wardrobe pieces sold separately (mix them however you like). Each is shown on you. Bought
+// pieces can be put on right here, or at the mirror at home ----------------
+const WCATS = [['all', t('All', '全部')], ['top', t('Tops', '上衣')], ['bottom', t('Bottoms', '下装')], ['acc', t('Accessories', '饰品')]] as const;
+function Clothes({ s, up }: { s: Save; up: (p: Partial<Save>) => void }) {
+  const [parts, setParts] = useState<Parts | null>(null);
+  const [cat, setCat] = useState<string>('all');
+  const [just, setJust] = useState<string | null>(null);
+  useEffect(() => { loadParts().then(setParts).catch(() => {}); }, []);
+  if (!parts) return <div className="shop-body" />;
+  const list = (['top', 'bottom', 'acc'] as WardKind[]).flatMap((kind) => parts.ward.meta[kind].map((it, i) => ({ kind, i, it }))).filter(({ kind, it }) => it.how === 'shop' && (cat === 'all' || cat === kind));
+  const buy = (kind: WardKind, i: number, price: number) => {
+    if (s.coins < price || !s.owned) return;
+    play('purchase', 0.5); up({ coins: s.coins - price, owned: give(s.owned, kind, i) }); setJust(`${kind}${i}`);
+  };
+  return (
+    <div className="shop-body">
+      <div className="between"><div className="row bb-tabs">{WCATS.map(([k, l]) => <button key={k} className={cat === k ? 'chip small on' : 'chip small'} onClick={() => { tap(); setCat(k); }}>{l}</button>)}</div>
+        <span className="sub">{t('Each piece is sold on its own: mix them however you like.', '每件单独卖，想怎么搭就怎么搭。')}</span></div>
+      <div className="shop-grid clothes-grid">
+        {list.map(({ kind, i, it }) => { const mine = owns(s.owned, kind, i), on = wearing(s.look, kind, i), can = s.coins >= it.price; return (
+          <div key={`${kind}${i}`} className={`shop-item${just === `${kind}${i}` ? ' just' : ''}`}>
+            <div className="shop-pic"><WardPic parts={parts} look={putOn(parts, kind === 'acc' ? { ...s.look, wear: { ...s.look.wear, [it.slot!]: undefined } } : s.look, kind, i)} kind={kind} /></div>
+            <b>{wardName(it)}</b>
+            <span className="sub">{kind === 'acc' ? tr(...SLOT_LABEL[it.slot!]) : kind === 'top' ? t('Top', '上衣') : t('Bottom', '下装')}{mine ? t(' · yours', ' · 已拥有') : ''}</span>
+            {mine
+              ? <button className={`btn shop-buy${on ? ' on' : ''}`} onClick={() => { tap(); if (kind !== 'acc' && on) return; up({ look: putOn(parts, s.look, kind, i) }); }}>{on ? (kind === 'acc' ? t('Take off', '摘下') : t('Wearing', '穿着呢')) : t('Put on', '换上')}</button>
+              : <button className="btn primary shop-buy" disabled={!can} onClick={() => buy(kind, i, it.price)}><img src={`${import.meta.env.BASE_URL}assets/coin.png`} alt="" /> {it.price}</button>}
+          </div>); })}
+      </div>
+      <div className="sub shop-foot">{t('What you own is in the mirror at home too. New pieces arrive now and then.', '买到的衣服在家里的镜子里也能换。之后会不定期上新。')}</div>
+    </div>
+  );
+}
+function WardPic({ parts, look, kind }: { parts: Parts; look: CharLook; kind: WardKind }) {
+  const sheet = useMemo(() => compose(parts, look), [parts, look]);
+  return <Sprite sheet={sheet} scale={3} still crop={kind === 'bottom' ? [14, 18] : kind === 'top' ? [6, 24] : [2, 24]} />;
 }
 const CATS = ['All', 'Desk', 'Shelf', 'Wall', 'Floor', 'Chairs', 'Wallpaper', 'Pets'];
 const CAT_LABEL: Record<string, string> = { All: t('All', '全部'), Desk: t('Desk', '桌面'), Shelf: t('Shelf', '架子'), Wall: t('Wall', '墙上'), Floor: t('Floor', '地面'), Chairs: t('Chairs', '椅子'), Wallpaper: t('Wallpaper', '墙纸'), Pets: t('Pets', '宠物') };

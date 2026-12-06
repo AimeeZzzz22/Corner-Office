@@ -17,6 +17,7 @@ export interface Result { finished: boolean; coins: number; xp: number; promoted
 // onboarding: offer letter -> first-day look -> welcome tour -> badge photo -> work vibe -> desk gifts -> first work order
 // one finished or stopped work order, kept for the desk computer's history
 // a letter in the mail: a coworker's thank-you when a new heart fills, or the end-of-week payday envelope
+export interface Owned { top: number[]; bottom: number[]; acc: number[]; wear: number[] }
 export interface Note { id: number; kind: 'thanks' | 'payday' | 'welcome' | 'recap' | 'birthday'; from: CoworkerId | null; level: number; coins: number; week: string }
 export interface Past { at: number; mins: number; worked: number; who: CoworkerId | null; job: string; focus: string; type: TaskType; finished: boolean; coins: number; xp: number; steps: number; stepsDone: number }
 export type Phase = 'offer' | 'tour' | 'booth' | 'badge' | 'vibe' | 'quiz' | 'gifts' | 'desk' | 'home' | 'house' | 'free' | 'tray' | 'focus' | 'work' | 'timesup' | 'result';
@@ -33,6 +34,11 @@ export interface Save {
                // fast: demo speed, 1 minute = 1 second
   labelsBy: Partial<Record<CompanyId, string[]>>;   // walk labels edited in the demo, per office; missing = the map's own labels
   look: Look; pet: string; badgeNo: string;
+  // the wardrobe: what you own (original pieces 0-32, wardrobe pieces WARD+i; acc = original extras; wear = wardrobe
+  // accessories). null until orientation is over: until then you may try on anything; after it you own what you wore.
+  owned: Owned | null;
+  wardGifts: string[];   // wardrobe pieces just given to you, waiting to be shown ('top:1007', 'acc:8')
+  wardSeason: number;    // the last year the December gift was given
   birthday: { m: number; d: number } | null;   // d = 0 while the day isn't picked yet
   vibe: string | null; vibeDraws: number;     // up to 2 redraws, then the vibe is set for good
   quiz: { focus: Focus | null; sound: SoundMode | null; reminders: Reminders | null };
@@ -88,7 +94,7 @@ export const fresh = (): Save => {
   const company: CompanyId = Math.random() < 0.5 ? 'stitchlight' : 'moonpuff';      // the offer letter comes from a random company
   return { v: 1, name: '', coins: 0, xp: 0, company, hearts: zero(), ordersDone: zero(), tray: newTray(company), picked: null, order: null, result: null, phase: 'offer', fast: false, sound: true, music: true, musicVol: 0.6, labelsBy: {},
     look: { ...DEFAULT_LOOK }, pet: 'orange_cat', birthday: null, badgeNo: `${String(Math.floor(Math.random() * 9000) + 1000)}`, vibe: null, vibeDraws: 0,
-    quiz: { focus: null, sound: null, reminders: null }, tourStop: 0, firstOrder: true, lookDone: false, history: [], desk: [], place: {}, placeHome: {}, homeDeskV: 2, checkins: [], analytics: null, notify: false, textSize: 0, games: { plays: 0, best: 0, intro: false }, chimeOnly: false, blind: { mins: 0, ready: 0, day: '', earned: 0 }, pack: {}, treats: { day: '', have: [], used: [] }, fridge: { day: '', item: null, fortune: 0 }, surprise: 'none', notes: [], mailbox: [], payWeek: '', started: Date.now(), recapWeek: '', finds: [], sinceSecret: 0, sparkles: 0, setsClaimed: [], plantDays: 0, plantLast: '', lastSeen: Date.now(), bdayYear: 0, day1: '', clock: {}, lateSent: '', reviewWeek: '', chat: [], chatSeen: 0, goal: null, meets: 0, guide: -1, tipsSeen: [], homeTask: null, homeLog: [], meal: null, snack: null, sleep: null, rested: '', lamps: [true, true, true, true], petWear: [], petNick: '', petLove: 0, petTierSeen: 0, petCare: null, petToysSeen: [] };
+    quiz: { focus: null, sound: null, reminders: null }, tourStop: 0, firstOrder: true, lookDone: false, history: [], desk: [], place: {}, placeHome: {}, homeDeskV: 2, checkins: [], analytics: null, notify: false, textSize: 0, games: { plays: 0, best: 0, intro: false }, chimeOnly: false, blind: { mins: 0, ready: 0, day: '', earned: 0 }, pack: {}, treats: { day: '', have: [], used: [] }, fridge: { day: '', item: null, fortune: 0 }, surprise: 'none', notes: [], mailbox: [], payWeek: '', started: Date.now(), recapWeek: '', finds: [], sinceSecret: 0, sparkles: 0, setsClaimed: [], plantDays: 0, plantLast: '', lastSeen: Date.now(), bdayYear: 0, day1: '', clock: {}, lateSent: '', reviewWeek: '', chat: [], chatSeen: 0, goal: null, meets: 0, guide: -1, tipsSeen: [], homeTask: null, homeLog: [], meal: null, snack: null, sleep: null, rested: '', lamps: [true, true, true, true], petWear: [], petNick: '', petLove: 0, petTierSeen: 0, petCare: null, petToysSeen: [], owned: null, wardGifts: [], wardSeason: 0 };
 };
 
 const KEY = ZH ? 'corner-office-demo-v1-zh' : 'corner-office-demo-v1';   // both sites share one origin on GitHub Pages
@@ -136,6 +142,9 @@ export function load(): Save {
       if (typeof s.petLove !== 'number') { out.petLove = 0; out.petTierSeen = 0; out.petCare = null; out.petToysSeen = []; }
       if (!Array.isArray(s.petWear)) out.petWear = typeof s.petWear === 'string' ? [s.petWear] : [];
       if (s.music === undefined) { out.music = s.quiz?.sound !== 'silent' && s.quiz?.sound !== 'chime'; out.musicVol = 0.6; }
+      if (s.owned === undefined) out.owned = null;
+      if (!Array.isArray(s.wardGifts)) out.wardGifts = [];
+      if (typeof s.wardSeason !== 'number') out.wardSeason = 0;
       out.look = fixLook(out.look); out.history = out.history ?? [];
       return out;
     }
