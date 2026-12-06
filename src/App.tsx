@@ -1,7 +1,7 @@
 import { setMusic } from './bgm';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Office from './Office';
-import { COMPANIES, COWORKERS, CompanyId, HOME, HomeAct, SHOWER_POSE, TOILET_POSE, WORKOUT_POSE, TEST_ANYTIME, DEV, officeOpen, CoworkerId, GRADES, GRADE_NAME, HEART_POINTS, PRACTICE_PAY, RAISE, TASK_TYPES, TYPE_LABEL, TaskType, coinsAt, gradeOf, pay, xpAt } from './data';
+import { COMPANIES, COWORKERS, CompanyId, HOME, HomeAct, SHOWER_POSE, TOILET_POSE, WORKOUT_POSE, TEST_ANYTIME, DEV, officeOpen, CoworkerId, GRADES, GRADE_NAME, HEART_POINTS, PAYDAY_BASE, PRACTICE_PAY, RAISE, TASK_TYPES, TYPE_LABEL, TaskType, coinsAt, gradeOf, pay, xpAt } from './data';
 import { Order, Result, Save, fresh, load, newTray, store, suitsMins, wipe } from './state';
 import { play, setSound } from './sfx';
 import { Badge, Booth, Offer, TourCard, Vibe } from './Onboarding';
@@ -76,12 +76,12 @@ export default function App() {
   const [tray, setTray] = useState(false);       // the result screen's peek tray
   // a save that ended up in the tray or the focus form without a picked order (an old save, a reload at the wrong moment) goes back to the office instead of crashing
   useEffect(() => { if ((s.phase === 'tray' || s.phase === 'focus') && !s.picked) setS((o) => ({ ...o, phase: o.order ? 'work' : 'free' })); }, [s.phase, s.picked]);
-  // payday: from Friday on, an envelope with a little extra (10% of the week's coins) arrives once a week
+  // payday: from Friday on, the weekly pay envelope arrives: a base wage (PAYDAY_BASE) plus 10% of the week's coins
   const payday = (force = false) => setS((o) => {
     const wk = weekKey(), day = new Date().getDay();
     if (!force && (o.payWeek === wk || !(day === 5 || day === 6 || day === 0) || o.notes.some((n) => n.kind === 'payday'))) return o;
     const earned = thisWeek(o.history).reduce((a, h) => a + h.coins, 0); if (!force && !earned) return o;
-    return { ...o, payWeek: wk, notes: [...o.notes, { id: Date.now(), kind: 'payday', from: null, level: 0, coins: Math.max(10, Math.round(earned * 0.1 / 5) * 5), week: wk }] };
+    return { ...o, payWeek: wk, notes: [...o.notes, { id: Date.now(), kind: 'payday', from: null, level: 0, coins: PAYDAY_BASE + Math.round(earned * 0.1 / 5) * 5, week: wk }] };
   });
   useEffect(() => { if (s.phase === 'free') payday(); }, [s.phase]);
   // from the second week on: at the start of each new week, a "your week" letter with last week's journal

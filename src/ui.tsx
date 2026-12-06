@@ -1,6 +1,6 @@
 import { fmtClock, rulesOf, ruled, inToday, weekendCrew } from './work';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { COMPANIES, COWORKERS, CoworkerId, HEART_POINTS, TaskType, TYPE_LABEL } from './data';
+import { COMPANIES, COWORKERS, CoworkerId, HEART_POINTS, PAYDAY_BASE, TaskType, TYPE_LABEL } from './data';
 import { STORY, STORY_AT, beatAt } from './stories';
 import { ZH, t as tr } from './lang';
 import { gEmit } from './Guide';
@@ -283,12 +283,14 @@ export function MailLetter({ note, name, s, keep, opened, weekOpen }: { note: No
             <div className="mail-paper payslip">
               <img className="slip-mark" src={`${A}ob/logo_${s.company}.png`} alt="" />
               <div className="slip-head"><img src={`${A}ob/logo_${s.company}.png`} alt="" /><div><b className="pix">{co.name}</b><small>{tr('People & Payroll', '人事与薪资')}</small></div><span className="slip-date">{letterDate(note.id)}</span></div>
-              <div className="slip-title">{tr('Weekly bonus', '本周奖金单')}</div>
-              <p className="slip-p">{ZH ? `${name}，你好：这周辛苦了！按惯例，我们把你本周所得的 10% 作为额外奖励发给你。周末愉快。` : `Dear ${name}, thank you for a good week. As always, here is a little extra: 10% of what you earned. Have a lovely weekend.`}</p>
+              <div className="slip-title">{tr('Weekly pay', '本周工资单')}</div>
+              <p className="slip-p">{ZH ? `${name}，你好：这周辛苦了！这是你的本周工资：基本周薪，再加上本周所得的 10% 作为奖金。周末愉快。` : `Dear ${name}, thank you for a good week. Here is your weekly pay: your base wage, plus 10% of what you earned as a bonus. Have a lovely weekend.`}</p>
               <div className="slip-rows">
                 <div><span>{tr('Orders finished', '完成的工作单')}</span><i /><b>{orders}</b></div>
                 <div><span>{tr('Time in focus', '专注时长')}</span><i /><b>{fmtMins(mins)}</b></div>
                 <div><span>{tr('Coins earned this week', '本周赚到的金币')}</span><i /><b>{earned}</b></div>
+                <div><span>{tr('Base wage', '基本周薪')}</span><i /><b>{Math.min(PAYDAY_BASE, note.coins)}</b></div>
+                <div><span>{tr('Bonus (10%)', '奖金（10%）')}</span><i /><b>{Math.max(0, note.coins - PAYDAY_BASE)}</b></div>
               </div>
               <div className="slip-cheque">
                 <span className="slip-cut">✂</span>

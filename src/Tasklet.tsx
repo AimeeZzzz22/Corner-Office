@@ -281,7 +281,7 @@ function TeamApp({ s, chrome }: { s: Save; chrome: Chrome }) {
 function MailApp({ s, name, open, chrome }: { s: Save; name: string; open: (n: Note, opened: boolean) => void; chrome: Chrome }) {
   const co = COMPANIES[s.company];
   const fresh = [...s.notes].sort((a, b) => b.id - a.id), kept = s.mailbox;
-  const subject = (n: Note) => n.kind === 'payday' ? (ZH ? `发薪日的额外奖励 · ${n.coins} 金币` : `Payday bonus · ${n.coins} coins`)
+  const subject = (n: Note) => n.kind === 'payday' ? (ZH ? `本周工资 · ${n.coins} 金币` : `Weekly pay · ${n.coins} coins`)
     : n.kind === 'welcome' ? tx('Welcome to the team, properly', '正式欢迎你加入') : n.kind === 'recap' ? tx('Your week, in a little journal', '你的一周，做成了一本小手账') : n.kind === 'birthday' ? (ZH ? `生日快乐！大家给你的贺卡 · ${n.coins} 金币` : `Happy birthday! A card from everyone · ${n.coins} coins`) : (ZH ? `谢谢你！· ${n.level} 颗心` : `Thank you! · ${n.level} heart${n.level > 1 ? 's' : ''}`);
   const row = (n: Note, isNew: boolean) => { const from = n.from ? COWORKERS[n.from] : null, seal = SEAL[n.kind]; return (
     <button key={n.id} className={`mb-row${isNew ? ' new' : ''}`} onClick={() => { tap(); open(n, !isNew); }}>
