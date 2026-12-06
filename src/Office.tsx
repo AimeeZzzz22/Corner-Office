@@ -119,7 +119,7 @@ export interface OfficeProps {
   extras?: { fridge: boolean; surprise: boolean; game?: boolean; workoutDays?: number[]; monthDays?: number; firstDow?: number; deco?: string | null; doing?: string | null; pose?: Seat | null; towel?: boolean; steam?: boolean; dark?: boolean; food?: string | null; pet?: string | null; petWear?: string[]; petFollow?: boolean; petBedside?: boolean; petHeart?: number; petCorner?: PetCorner | null; lamps?: boolean[]; clothes?: HTMLCanvasElement | null; think?: string[] | null };   // a treat waiting in the fridge; the welcome gift still waiting
   onSpot?: (kind: 'food' | 'fridge' | 'surprise' | 'game') => void;
   onAct?: (key: HomeAct, id?: string, action?: string) => void; actLabel?: (key: HomeAct) => string;
-  actMenu?: (id: string) => { id: string; label: string }[] | string; onTowelOff?: () => void; onPet?: (bubble?: boolean) => void;
+  actMenu?: (id: string) => { id: string; label: string }[] | string; onTowelOff?: () => void; onPet?: (what?: boolean | 'water' | 'food' | 'clean') => void;
   editing: boolean; labels: string[] | null; onLabels: (rows: string[], defaults: string[]) => void; co: Company;
   playerSheet: HTMLCanvasElement | null;
   tour: { zone: [number, number, number, number]; stop: number } | null;   // welcome tour: host and player walk to this zone; camera zooms in
@@ -902,8 +902,14 @@ export default function Office({ onCoworker, frozen, menu, editing, labels, onLa
     const pt = petRef.current; if (pt?.bub && mx >= pt.bub[0] && mx <= pt.bub[2] && my >= pt.bub[1] && my <= pt.bub[3]) { onPetRef.current?.(true); return; }
     // its bowls, its bed and its litter box / pond at home open its card too
     const ps = co.petSpots; if (pt && ps && extrasRef.current?.petCorner) {
-      const hit = ([x, y]: [number, number], w: number, h: number) => mx >= x - 2 && mx <= x + w + 2 && my >= y - 2 && my <= y + h + 2;
-      if (hit(ps.bowls, 21, 9) || hit(ps.bed, 16, 13) || (extrasRef.current.petCorner.clean !== 'hay' && hit(ps.clean, 16, 13))) { onPetRef.current?.(); return; }
+      const hit = ([x, y]: number[], w: number, h: number) => mx >= x - 2 && mx <= x + w + 2 && my >= y - 2 && my <= y + h + 2;
+      // the water bowl goes straight to pouring, the food bowl to the food, the litter box (pad, pond) to cleaning
+      // (if it doesn't need that right now, the card opens); the bed opens the card
+      const hay = extrasRef.current.petCorner.clean === 'hay';
+      if (hit(ps.bowls, 10, 9)) { onPetRef.current?.('water'); return; }
+      if (hit([ps.bowls[0] + 11, ps.bowls[1]], 10, 9)) { onPetRef.current?.('food'); return; }
+      if (!hay && hit(ps.clean, 16, 13)) { onPetRef.current?.('clean'); return; }
+      if (hit(ps.bed, 16, 13)) { onPetRef.current?.(hay ? 'clean' : undefined); return; }
     }
     if (pt && Math.abs(mx - pt.x) < 10 && my > pt.y - 14 && my < pt.y + 6) { pt.love = 1.6; if (pt.mode !== 'walk') pt.timer = Math.max(pt.timer, 4); onPetRef.current?.(); return; }
     const p = me.current, list = npcs.current;

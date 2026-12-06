@@ -353,8 +353,10 @@ export default function DeskView({ s, sheet, up, mode, openPc, leave, where = 'o
           onPointerDown={(e) => e.stopPropagation()} onClick={() => { tap(); setPetOpen(true); }} aria-label={t('Your pet', '你的宠物')} />}
         {hearts > 0 && <span key={hearts} className="pet-hearts" style={home ? pct(972, 474) : pct(496, 662)}><i>❤️</i><i>❤️</i><i>❤️</i></span>}
         {/* its bowls and its litter box (pad, hay, pond) by the office desk open its card too */}
-        {mode === 'desk' && !home && [[1000, 672, 144, 72], [1048, 612, 112, 76]].map(([x, y, w, h], i) => <button key={i} className="care-hot" style={{ ...pct(x, y), width: `${(w / W) * 100}%`, height: `${(h / H) * 100}%` }}
-          onPointerDown={(e) => e.stopPropagation()} onClick={() => { tap(); setPetOpen(true); }} aria-label={i ? cleanName(s.pet) : t('Food and water bowls', '水碗和粮碗')} />)}
+        {/* the water bowl goes straight to pouring, the food bowl to the food, the litter box to cleaning (the card opens
+            instead if it doesn't need that right now) */}
+        {mode === 'desk' && !home && ([[1022, 680, 46, 36, 'water'], [1068, 700, 46, 36, 'food'], [1048, 612, 112, 70, 'clean']] as const).map(([x, y, w, h, k]) => <button key={k} className="care-hot" style={{ ...pct(x, y), width: `${(w / W) * 100}%`, height: `${(h / H) * 100}%` }}
+          onPointerDown={(e) => e.stopPropagation()} onClick={() => { tap(); setPetOpen(k); }} aria-label={k === 'water' ? t('Water bowl', '水碗') : k === 'food' ? t('Food bowl', '粮碗') : cleanName(s.pet)} />)}
         {/* it needs something: a little bubble over it; tap it to go and do that */}
         {mode === 'desk' && need.length > 0 && !petOpen && <button className="pet-bubble" style={home ? pct(972, 470) : pct(496, 662)} onPointerDown={(e) => e.stopPropagation()}
           onClick={() => { tap(); setPetOpen(need[0]); }} aria-label={need[0] === 'water' ? t('It is thirsty', '它口渴了') : need[0] === 'food' ? t('It is hungry', '它饿了') : t('Time to clean up', '该清理了')}>
