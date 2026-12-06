@@ -2328,6 +2328,6 @@ button.mg2-pill { cursor: pointer; } button.mg2-pill:disabled { cursor: default;
 .tile.wnew { position: relative; }
 .ward-hint { min-height: 1.4em; color: #8a5a40; font-size: 13px; overflow-wrap: anywhere; }
 .slot-label { margin-top: 6px; }
-.clothes-grid .shop-pic { height: auto; min-height: 76px; display: grid; place-items: end center; overflow: hidden; }
-.clothes-grid .shop-pic canvas { image-rendering: pixelated; display: block; }
+.clothes-grid .shop-pic { height: 74px; display: grid; place-items: center; overflow: hidden; }
+.clothes-grid .ward-pic { image-rendering: pixelated; display: block; }
 .clothes-grid .shop-item .btn.on { background: #e9f4e4; color: #46703f; border-color: #8fb184; }

@@ -93,6 +93,26 @@
    "en": "Sage wide-leg trousers",
    "price": 220,
    "how": "shop"
+  },
+  {
+   "zh": "藏青阔腿裤",
+   "en": "Navy wide-leg trousers",
+   "price": 0,
+   "how": "promo",
+   "note": {
+    "en": "Reach Intern II",
+    "zh": "升到实习生二级"
+   }
+  },
+  {
+   "zh": "酒红半身裙",
+   "en": "Wine red skirt",
+   "price": 0,
+   "how": "season",
+   "note": {
+    "en": "A December gift",
+    "zh": "12 月的冬日礼物"
+   }
   }
  ],
  "acc": [

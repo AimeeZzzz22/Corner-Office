@@ -1,8 +1,7 @@
 import { DEV } from './data';
 import { gEmit } from './Guide';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Look as CharLook, Parts, compose, loadParts } from './look';
-import Sprite from './Sprite';
+import { useEffect, useRef, useState } from 'react';
+import { Parts, loadParts } from './look';
 import { WardKind, give, owns, putOn, wardName, wearing, SLOT_LABEL } from './ward';
 import { Save } from './state';
 import { play } from './sfx';
@@ -247,7 +246,7 @@ function Clothes({ s, up }: { s: Save; up: (p: Partial<Save>) => void }) {
       <div className="shop-grid clothes-grid">
         {list.map(({ kind, i, it }) => { const mine = owns(s.owned, kind, i), on = wearing(s.look, kind, i), can = s.coins >= it.price; return (
           <div key={`${kind}${i}`} className={`shop-item${just === `${kind}${i}` ? ' just' : ''}`}>
-            <div className="shop-pic"><WardPic parts={parts} look={putOn(parts, kind === 'acc' ? { ...s.look, wear: { ...s.look.wear, [it.slot!]: undefined } } : s.look, kind, i)} kind={kind} /></div>
+            <div className="shop-pic"><WardPic parts={parts} kind={kind} i={i} /></div>
             <b>{wardName(it)}</b>
             <span className="sub">{kind === 'acc' ? tr(...SLOT_LABEL[it.slot!]) : kind === 'top' ? t('Top', '上衣') : t('Bottom', '下装')}{mine ? t(' · yours', ' · 已拥有') : ''}</span>
             {mine
@@ -259,9 +258,32 @@ function Clothes({ s, up }: { s: Save; up: (p: Partial<Save>) => void }) {
     </div>
   );
 }
-function WardPic({ parts, look, kind }: { parts: Parts; look: CharLook; kind: WardKind }) {
-  const sheet = useMemo(() => compose(parts, look), [parts, look]);
-  return <Sprite sheet={sheet} scale={3} still crop={kind === 'bottom' ? [14, 18] : kind === 'top' ? [6, 24] : [2, 24]} />;
+/** just the piece itself (not you wearing it): its front-facing frame, trimmed to what's drawn and scaled up to fit */
+function WardPic({ parts, kind, i }: { parts: Parts; kind: WardKind; i: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current!, x = cv.getContext('2d')!, img = parts.ward.img[kind];
+    const c = document.createElement('canvas'); c.width = 16; c.height = 32; const cx = c.getContext('2d')!;
+    cx.drawImage(img, 18 * 16, i * 64, 16, 32, 0, 0, 16, 32);
+    const d = cx.getImageData(0, 0, 16, 32).data; let x0 = 16, y0 = 32, x1 = -1, y1 = -1;
+    for (let y = 0; y < 32; y++) for (let xx = 0; xx < 16; xx++) if (d[(y * 16 + xx) * 4 + 3]) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x.clearRect(0, 0, cv.width, cv.height); if (x1 < 0) return;
+    // a pair (earrings, gloves) sits a head apart: close the empty gap between the two so they read as a pair
+    const col = (xx: number) => { for (let y = 0; y < 32; y++) if (d[(y * 16 + xx) * 4 + 3]) return true; return false; };
+    const keep: number[] = []; let gap = 0;
+    for (let xx = x0; xx <= x1; xx++) { if (col(xx)) { gap = 0; keep.push(xx); } else if (++gap <= 2) keep.push(xx); }
+    if (keep.length < x1 - x0 + 1) { const t = document.createElement('canvas'); t.width = 16; t.height = 32; const tx = t.getContext('2d')!;
+      keep.forEach((xx, j) => tx.drawImage(c, xx, 0, 1, 32, x0 + j, 0, 1, 32)); cx.clearRect(0, 0, 16, 32); cx.drawImage(t, 0, 0); x1 = x0 + keep.length - 1; }
+    // tops and bottoms hang from a little hanger (3 px rows above), like on a shop rail
+    const hang = kind !== 'acc' ? 4 : 0, w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.max(1, Math.floor(Math.min(cv.width / w, cv.height / (h + hang))));
+    const ox = Math.floor((cv.width - w * k) / 2), oy = Math.floor((cv.height - (h + hang) * k) / 2) + hang * k;
+    x.imageSmoothingEnabled = false;
+    if (hang) { const mid = Math.floor(cv.width / 2 / k) * k, bw = kind === 'top' ? Math.floor(w * 0.6) : w - 2, bx = Math.floor((cv.width - bw * k) / 2);
+      x.fillStyle = '#8a6a4a'; x.fillRect(bx, oy - k, bw * k, k);   // the bar
+      x.fillRect(mid - k, oy - 2 * k, 2 * k, k); x.fillStyle = '#9aa3ad'; x.fillRect(mid - k, oy - 4 * k, k, 2 * k); x.fillRect(mid, oy - 4 * k, k, k); }   // the neck and hook
+    x.drawImage(c, x0, y0, w, h, ox, oy, w * k, h * k);
+  }, [parts, kind, i]);
+  return <canvas ref={ref} width={84} height={64} className="ward-pic" />;
 }
 const CATS = ['All', 'Desk', 'Shelf', 'Wall', 'Floor', 'Chairs', 'Wallpaper', 'Pets'];
 const CAT_LABEL: Record<string, string> = { All: t('All', '全部'), Desk: t('Desk', '桌面'), Shelf: t('Shelf', '架子'), Wall: t('Wall', '墙上'), Floor: t('Floor', '地面'), Chairs: t('Chairs', '椅子'), Wallpaper: t('Wallpaper', '墙纸'), Pets: t('Pets', '宠物') };

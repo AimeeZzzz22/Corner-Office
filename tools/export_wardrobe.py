@@ -13,7 +13,8 @@ PICK = {
           ('天蓝羽绒服', 'Sky blue puffer', 320, 'shop'),
           ('驼色小西装', 'Camel blazer', 0, 'promo'), ('红围巾毛衣', 'Sweater with a red scarf', 0, 'season')],
   'bottom': [('牛仔裤', 'Jeans', 200, 'shop'), ('燕麦针织裙', 'Oatmeal knit skirt', 200, 'shop'), ('格纹半身裙', 'Red plaid skirt', 200, 'shop'),
-             ('粉色百褶裙', 'Pink pleated skirt', 200, 'shop'), ('鼠尾草绿阔腿裤', 'Sage wide-leg trousers', 220, 'shop')],
+             ('粉色百褶裙', 'Pink pleated skirt', 200, 'shop'), ('鼠尾草绿阔腿裤', 'Sage wide-leg trousers', 220, 'shop'),
+             ('藏青阔腿裤', 'Navy wide-leg trousers', 0, 'promo'), ('酒红半身裙', 'Wine red skirt', 0, 'season')],   # gifts always come as a whole outfit
   'acc': [('红色贝雷帽', 'Red beret', 150, 'shop', 'head'), ('粉色毛线帽', 'Pink bobble hat', 140, 'shop', 'head'), ('珍珠发箍', 'Pearl headband', 120, 'shop', 'head'),
           ('金色圆框眼镜', 'Round gold glasses', 160, 'shop', 'face'), ('墨镜', 'Sunglasses', 160, 'shop', 'face'),
           ('珍珠耳环', 'Pearl earrings', 130, 'shop', 'ears'), ('珍珠项链', 'Pearl necklace', 150, 'shop', 'neck'), ('白手套', 'White gloves', 110, 'shop', 'hands'),
